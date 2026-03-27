@@ -1,48 +1,106 @@
-// panier stocké dans localStorage
-let cart = JSON.parse(localStorage.getItem("cart")) || [];
+// ===============================
+// CONFIG
+// ===============================
+const CART_KEY = "cart";
 
-function addToCart(name, price) {
-  cart.push({ name, price });
-  localStorage.setItem("cart", JSON.stringify(cart));
-  alert(name + " ajouté au panier !");
+// ===============================
+// STORAGE FUNCTIONS
+// ===============================
+function getCart() {
+  return JSON.parse(localStorage.getItem(CART_KEY)) || [];
 }
 
-// affichage panier sur cart.html
-function displayCart() {
-  if (!document.getElementById("cart-items")) return;
+function saveCart(cart) {
+  localStorage.setItem(CART_KEY, JSON.stringify(cart));
+}
 
-  let cartDiv = document.getElementById("cart-items");
-  cartDiv.innerHTML = "";
+// ===============================
+// ADD TO CART
+// ===============================
+function addToCart(name, price) {
+  const cart = getCart();
+  cart.push({ name, price });
+  saveCart(cart);
+  alert(`${name} ajouté au panier !`);
+}
+
+// ===============================
+// DISPLAY CART
+// ===============================
+function displayCart() {
+  const cartContainer = document.getElementById("cart-items");
+  if (!cartContainer) return;
+
+  cartContainer.innerHTML = "";
+  const cart = getCart();
   let total = 0;
 
   cart.forEach((item, index) => {
-    cartDiv.innerHTML += `<p>${item.name} - ${item.price} DT <button onclick="removeItem(${index})">Supprimer</button></p>`;
+    const p = document.createElement("p");
+    p.textContent = `${item.name} - ${item.price} DT `;
+
+    const btn = document.createElement("button");
+    btn.textContent = "Supprimer";
+    btn.addEventListener("click", () => removeItem(index));
+
+    p.appendChild(btn);
+    cartContainer.appendChild(p);
+
     total += item.price;
   });
 
-  document.getElementById("total").innerText = total;
+  const totalElement = document.getElementById("total");
+  if (totalElement) {
+    totalElement.textContent = total;
+  }
 }
 
+// ===============================
+// REMOVE ITEM
+// ===============================
 function removeItem(index) {
+  const cart = getCart();
   cart.splice(index, 1);
-  localStorage.setItem("cart", JSON.stringify(cart));
+  saveCart(cart);
   displayCart();
 }
 
+// ===============================
+// CHECKOUT
+// ===============================
 function checkout() {
+  const cart = getCart();
+
   if (cart.length === 0) {
     alert("Votre panier est vide !");
     return;
   }
-  alert(
-    "Commande passée ! Total : " +
-      cart.reduce((sum, item) => sum + item.price, 0) +
-      " DT"
-  );
-  cart = [];
-  localStorage.setItem("cart", JSON.stringify(cart));
+
+  const total = cart.reduce((sum, item) => sum + item.price, 0);
+
+  alert(`Commande passée ! Total : ${total} DT`);
+
+  saveCart([]);
   displayCart();
 }
 
-// affiche panier au chargement
-displayCart();
+// ===============================
+// EVENTS (ADD BUTTONS)
+// ===============================
+function setupAddButtons() {
+  document.querySelectorAll(".add-btn").forEach(button => {
+    button.addEventListener("click", () => {
+      const name = button.dataset.name;
+      const price = parseFloat(button.dataset.price);
+      addToCart(name, price);
+    });
+  });
+}
+
+// ===============================
+// INIT
+// ===============================
+document.addEventListener("DOMContentLoaded", () => {
+  displayCart();
+  setupAddButtons();
+});
